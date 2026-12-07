@@ -11,6 +11,8 @@ const schema = new mongoose.Schema({
   expiryDate: { type: Date, default: null },
   barcodeExpiresAt: { type: Date, default: null, index: true },
   status: { type: String, enum: ["Generated", "Receiving", "Scanned", "Updated", "Regenerated"], default: "Generated", index: true },
+  currentWarehouse: { type: String, trim: true, default: "", index: true },
+  lastTransfer: { type: String, trim: true, default: "" },
   priorStatus: { type: String, default: "Generated" },
   scannedAt: { type: Date, default: null },
   regeneratedFrom: { type: String, default: "" },

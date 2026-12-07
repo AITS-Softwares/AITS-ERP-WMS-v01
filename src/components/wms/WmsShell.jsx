@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FiArrowLeft, FiBarChart2, FiBox, FiChevronDown, FiClipboard, FiDatabase, FiGrid, FiLink, FiLogOut, FiMapPin, FiShoppingCart, FiTag, FiTruck } from "react-icons/fi";
+import { FiArrowLeft, FiBarChart2, FiBox, FiChevronDown, FiClipboard, FiDatabase, FiGrid, FiLink, FiLogOut, FiMapPin, FiRepeat, FiShoppingCart, FiTruck } from "react-icons/fi";
 
 // Ordered by how often a warehouse operator uses each screen.
 const navigation = [
@@ -12,8 +12,8 @@ const navigation = [
   { href: "/wms/grn", label: "GRN", shortLabel: "GRN", icon: FiClipboard },
   { href: "/wms/items", label: "Items", shortLabel: "Items", icon: FiBox },
   { href: "/wms/warehouses", label: "Warehouses", shortLabel: "Warehouses", icon: FiMapPin },
-  { href: "/wms/carton-setup", label: "Carton Creation", shortLabel: "Cartons", icon: FiTag },
   { href: "/wms/barcode-master", label: "Barcode Master", shortLabel: "Barcodes", icon: FiDatabase },
+  { href: "/wms/stock-transfer", label: "Stock Transfer", shortLabel: "Transfer", icon: FiRepeat },
   { href: "/wms/sales-dispatch", label: "Sales Dispatch", shortLabel: "Dispatch", icon: FiTruck },
   { href: "/wms/reports", label: "Reports", shortLabel: "Reports", icon: FiBarChart2, children: [
     { href: "/wms/reports/custom", label: "Custom Reports" },

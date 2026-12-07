@@ -20,7 +20,8 @@ export async function PATCH(req, { params }) {
     const user = getWarehouseSession(req);
     if (!user) return NextResponse.json({ success: false, message: "Warehouse access is required." }, { status: 401 });
     const { id } = await params;
-    const data = await completeCartonBarcodeScan(user.companyId, id);
+    const body = await req.json().catch(() => ({}));
+    const data = await completeCartonBarcodeScan(user.companyId, id, body.warehouse);
     return NextResponse.json({ success: true, message: "Barcode status updated to Scanned.", data });
   } catch (error) { return wmsErrorResponse(error); }
 }

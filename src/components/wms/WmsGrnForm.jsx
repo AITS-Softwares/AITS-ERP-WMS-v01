@@ -13,6 +13,8 @@ function authHeaders() {
 export default function WmsGrnForm() {
   const router = useRouter();
   const [openOrders, setOpenOrders] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [supplier, setSupplier] = useState("");
   const [poName, setPoName] = useState("");
   const [po, setPo] = useState(null);
   const [warehouses, setWarehouses] = useState([]);
@@ -23,15 +25,46 @@ export default function WmsGrnForm() {
   const [notice, setNotice] = useState(null);
   const [barcodeUiEnabled, setBarcodeUiEnabled] = useState(true);
 
-  useEffect(() => {
-    const preselected = new URLSearchParams(window.location.search).get("po");
-    if (preselected) setPoName(preselected);
-    setBarcodeUiEnabled(isWmsBarcodeUiEnabled());
-  }, []);
+  useEffect(() => { setBarcodeUiEnabled(isWmsBarcodeUiEnabled()); }, []);
 
   useEffect(() => {
     fetch("/api/wms/purchase-orders?status=open", { headers: authHeaders() }).then((r) => r.json()).then((p) => setOpenOrders(p.data?.records || [])).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSuppliers() {
+      try {
+        const allSuppliers = [];
+        let page = 1;
+        let hasMore = true;
+        while (hasMore && page <= 500) {
+          const query = new URLSearchParams({ page: String(page), pageSize: "100" });
+          const response = await fetch(`/api/wms/suppliers?${query}`, { headers: authHeaders() });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.message || "Unable to load suppliers.");
+          allSuppliers.push(...(payload.data?.records || []));
+          hasMore = Boolean(payload.data?.hasMore);
+          page += 1;
+        }
+        if (!cancelled) setSuppliers(allSuppliers);
+      } catch {
+        if (!cancelled) setSuppliers([]);
+      }
+    }
+    loadSuppliers();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const preselected = new URLSearchParams(window.location.search).get("po");
+    if (!preselected) return;
+    const order = openOrders.find((row) => row.name === preselected && Number(row.per_received || 0) < 100);
+    if (order) {
+      setSupplier(order.supplier || "");
+      setPoName(order.name);
+    }
+  }, [openOrders]);
 
   useEffect(() => {
     if (!poName) { setPo(null); setLines([]); setWarehouses([]); return; }
@@ -103,7 +136,7 @@ export default function WmsGrnForm() {
       receiptName = receiptPayload.data?.name || "submitted Purchase Receipt";
       updateLine(match.poItemName, { receivedQty: 0, received: Number(match.received || 0) + increment, pending: Math.max(0, Number(match.pending || 0) - increment) });
       if (reserved) {
-        const statusResponse = await fetch(`/api/wms/barcode-master/${encodeURIComponent(resolved.barcodeMasterId)}/scan`, { method: "PATCH", headers: authHeaders() });
+        const statusResponse = await fetch(`/api/wms/barcode-master/${encodeURIComponent(resolved.barcodeMasterId)}/scan`, { method: "PATCH", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ warehouse }) });
         const statusPayload = await statusResponse.json().catch(() => ({}));
         if (!statusResponse.ok) throw new Error(statusPayload.message || "Stock was posted, but barcode status could not be updated.");
       }
@@ -144,7 +177,10 @@ export default function WmsGrnForm() {
   }
 
   const inputClass = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100";
-  const openOrderOptions = openOrders.map((order) => ({ value: order.name, label: `${order.name} · ${order.supplier_name || order.supplier}` }));
+  const supplierOptions = suppliers.map((row) => ({ value: row.name, label: row.supplier_name || row.name }));
+  const openOrderOptions = openOrders
+    .filter((order) => order.supplier === supplier && Number(order.per_received || 0) < 100)
+    .map((order) => ({ value: order.name, label: order.name }));
   const warehouseOptions = warehouses.map((row) => ({ value: row.name, label: row.warehouse_name || row.name }));
 
   return (
@@ -156,9 +192,12 @@ export default function WmsGrnForm() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
         <h2 className="text-lg font-bold">Receive against</h2>
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
+          <label className="grid gap-2 text-sm font-semibold text-slate-700">Supplier
+            <WmsSelect value={supplier} onChange={(value) => { setSupplier(value); setPoName(""); }} options={supplierOptions} placeholder="Search or select a supplier..." />
+          </label>
           <label className="grid gap-2 text-sm font-semibold text-slate-700">Open Purchase Order
-            <WmsSelect value={poName} onChange={setPoName} options={openOrderOptions} placeholder="Search open Purchase Orders..." />
+            <WmsSelect value={poName} onChange={setPoName} options={openOrderOptions} placeholder={supplier ? "Search pending Purchase Orders..." : "Select a supplier first"} disabled={!supplier} />
           </label>
           <label className="grid gap-2 text-sm font-semibold text-slate-700">Receiving warehouse
             <WmsSelect value={warehouse} onChange={setWarehouse} options={warehouseOptions} placeholder={po ? "Select warehouse..." : "Select a Purchase Order first"} disabled={!po} />

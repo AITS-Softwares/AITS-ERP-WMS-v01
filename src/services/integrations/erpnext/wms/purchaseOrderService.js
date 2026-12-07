@@ -50,7 +50,9 @@ export async function listOpenPurchaseOrders(companyId) {
     limit_page_length: "100",
   });
   const response = await erpnextRequestWithConfig(config, `/api/resource/Purchase Order?${params.toString()}`, { method: "GET" });
-  return Array.isArray(response?.data) ? response.data : [];
+  return Array.isArray(response?.data)
+    ? response.data.filter((order) => number(order.per_received) < 100)
+    : [];
 }
 
 export async function getPurchaseOrder(companyId, name) {

@@ -19,11 +19,11 @@ export async function markCartonBarcodeScanned(companyId, id) {
   return record;
 }
 
-export async function completeCartonBarcodeScan(companyId, id) {
+export async function completeCartonBarcodeScan(companyId, id, warehouse = "") {
   await dbConnect();
   const record = await WmsCartonBarcode.findOneAndUpdate(
     { _id: id, companyId, status: "Receiving", scannedAt: null },
-    { $set: { status: "Scanned", scannedAt: new Date() } },
+    { $set: { status: "Scanned", scannedAt: new Date(), ...(warehouse ? { currentWarehouse: String(warehouse).trim() } : {}) } },
     { new: true },
   );
   if (!record) {
@@ -68,6 +68,7 @@ export async function resolveCartonMasterBarcode(companyId, barcodeValue) {
     status: record.status,
     expiryDate: record.expiryDate,
     scannedAt: record.scannedAt,
+    currentWarehouse: record.currentWarehouse || "",
     alreadyScanned: Boolean(record.scannedAt),
   };
 }
